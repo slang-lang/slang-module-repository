@@ -8,6 +8,7 @@ require_once( "libs/Database/Tables/Users.php" );
 // Function to extract the bearer token from the Authorization header
 function getBearerToken()
 {
+/*
     $headers = null;
 
     // Check if the Authorization header is set
@@ -18,9 +19,16 @@ function getBearerToken()
         // For certain server configurations like Apache
         $headers = trim( $_SERVER[ 'REDIRECT_HTTP_AUTHORIZATION' ] );
     }
+    else {
+        echo "ERROR: no HTTP_AUTHORIZATION header found!";
+    }
+*/
+
+    $headers    = getallheaders();
+    $authHeader = $headers[ "Authorization" ] ?? NULL;
 
     // If the Authorization header exists, extract the Bearer token
-    if ( $headers && preg_match( '/Bearer\s(\S+)/', $headers, $matches ) ) {
+    if ( $authHeader && preg_match( '/Bearer\s(\S+)/', $authHeader, $matches ) ) {
         return $matches[1]; // Return the token
     }
 
