@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 
-from packaging.version import Version, parse
+from packaging.version import Version
 import os
 import json
 
@@ -55,9 +55,12 @@ def validate_dependencies( repository_path, index_file="index.json" ):
 
     if valid:
         print( "All dependencies are valid." )
+        return True
     else:
         print( "Some dependencies are invalid!" )
+        return False
 
 # Example usage:
-validate_dependencies( "modules" )
+if __name__ == "__main__":
+    raise SystemExit(0 if validate_dependencies("modules") else 1)
 
