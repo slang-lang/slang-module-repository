@@ -1,8 +1,6 @@
 <?php
 
 require_once( "libs/Database/Database.php" );
-require_once( "libs/Database/Tables/Modules.php" );
-require_once( "libs/Database/Tables/Users.php" );
 
 
 // Function to extract the bearer token from the Authorization header
@@ -38,26 +36,32 @@ function getBearerToken()
 // Validate the Bearer token
 function validateBearerToken( $token, $moduleName )
 {
-    global $valid_token;
+    global $conn;
 
     try {
-        global $conn;
+        // token and module name are provided by the client, so they must never become part of the query itself
+        $statement = mysqli_prepare( $conn, "SELECT 1
+                                               FROM users u
+                                               JOIN user_data ud ON (u.identifier = ud.identifier)
+                                               JOIN modules m ON (u.identifier = m.owner)
+                                              WHERE ud.api_key = ?
+                                                AND m.name = ?
+                                              LIMIT 1" );
+        if ( !$statement ) {
+            throw new Exception( mysqli_error( $conn ) );
+        }
 
-        $query = "SELECT *
-                    FROM users u
-                    JOIN user_data ud ON (u.identifier = ud.identifier)
-                    JOIN modules m ON (u.identifier = m.owner)
-                   WHERE ud.api_key = '" . $token . "'
-                     AND m.name = '" . $moduleName . "'";
-        //echo "Query: $query\n";
+        mysqli_stmt_bind_param( $statement, "ss", $token, $moduleName );
 
-        $module = new TModulesRecord( $conn, $query );
-        $user   = new TUsersRecord( $conn, $query );
+        if ( !mysqli_stmt_execute( $statement ) || !mysqli_stmt_store_result( $statement ) ) {
+            throw new Exception( mysqli_stmt_error( $statement ) );
+        }
 
-        return $module->Owner == $user->Identifier;
+        return mysqli_stmt_num_rows( $statement ) === 1;
     }
     catch ( Exception $e ) {
-        echo "Error: " . $e->getMessage();
+        // don't send any database details to the client
+        error_log( "validateBearerToken: " . $e->getMessage() );
     }
 
     return false;
