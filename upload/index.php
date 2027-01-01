@@ -14,8 +14,6 @@ require_once( "libs/Database/Tables/Modules.php" );
 require_once( "authentication.php" );
 
 
-$VERSION_SEPERATOR = "_";
-
 // open database connection
 ConnectDatabase( true );
 
@@ -52,12 +50,16 @@ if ( !in_array( $receivedContentType, $allowedTypes ) ) {
 }
 
 
-$moduleName    = substr( $uploadFile, 0, strpos( $uploadFile, $VERSION_SEPERATOR ) );
-$endPos = strpos( $uploadFile, ".json" ) - strlen( $moduleName ) - 1;
-if ( !$endPos ) {
-    $endPos = strpos( $uploadFile, ".tar.gz" ) - strlen( $moduleName ) - 1;
+// Only accept "<module>_<version>.json" and "<module>_<version>.tar.gz". The file is stored in a public folder,
+// so a name like "module_1.php" would allow the uploader to execute code on this server.
+if ( !preg_match( '/^([A-Za-z0-9][A-Za-z0-9.-]*)_[0-9]+(\.[0-9]+)*([+-][A-Za-z0-9]+(\.[0-9]+)*)*\.(json|tar\.gz)\z/', $uploadFile, $matches ) ) {
+    header( 'HTTP/1.1 400 Bad Request' );
+    echo json_encode( [ 'error' => 'Invalid filename.' ] );
+
+    exit;
 }
-$moduleVersion = substr( $uploadFile, strlen( $moduleName ) + 1, $endPos );
+
+$moduleName = $matches[ 1 ];
 
 // verify the user
 authenticateBearer( $moduleName );
