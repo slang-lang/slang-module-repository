@@ -15,57 +15,46 @@ def calculate_checksum(file_path, algorithm='sha256'):
     :param algorithm: Hashing algorithm (default is 'sha256'). Options: 'md5', 'sha1', 'sha256', etc.
     :return: Checksum as a hexadecimal string.
     """
-    try:
-        # Create a hash object for the specified algorithm
-        hash_func = hashlib.new(algorithm)
-        
-        # Read the file in chunks to handle large files efficiently
-        with open(file_path, 'rb') as f:
-            while chunk := f.read(8192):  # Read in 8KB chunks
-                hash_func.update(chunk)
-        
-        # Return the hexadecimal checksum
-        return hash_func.hexdigest()
-    
-    except FileNotFoundError:
-        return f"Error: File '{file_path}' not found."
-    except ValueError:
-        return f"Error: Unsupported algorithm '{algorithm}'."
+    hash_func = hashlib.new(algorithm)
+
+    # Read the file in chunks to handle large files efficiently
+    with open(file_path, 'rb') as f:
+        while chunk := f.read(8192):  # Read in 8KB chunks
+            hash_func.update(chunk)
+
+    return hash_func.hexdigest()
 
 
 def generate_index( repository_path ):
     index = { "modules": [] }
 
     for module_name in sorted( os.listdir( repository_path ) ):
-        module_path = os.path.join( repository_path, module_name )
+        module_directory = os.path.join( repository_path, module_name )
 
-        if os.path.isdir( module_path ):
-            versions = os.listdir( module_path )
+        if os.path.isdir( module_directory ):
+            versions = os.listdir( module_directory )
 
             # Filter to include only folders
-            #versions = [ item for item in versions if os.path.isdir( os.path.join( module_path, item ) ) ]
+            #versions = [ item for item in versions if os.path.isdir( os.path.join( module_directory, item ) ) ]
 
             # Sort the folders alphabetically, reversed if specified
             versions.sort( reverse=True )
 
             for version in versions:
-                version_path = os.path.join( module_path, version )
+                version_path = os.path.join( module_directory, version )
 
                 if os.path.isdir( version_path ):
-                    module_path = os.path.join( version_path, "module.json" )
+                    metadata_path = os.path.join( version_path, "module.json" )
 
-                    if os.path.exists( module_path ):
-                        with open( module_path ) as f:
-                            try:
+                    if os.path.exists( metadata_path ):
+                        archive_path = os.path.join( version_path, "module.tar.gz" )
+                        try:
+                            with open( metadata_path ) as f:
                                 module = json.load( f )
-
-                                if "checksum" not in module or not module[ "checksum" ]:
-                                    module[ "checksum" ] = calculate_checksum( f"{version_path}/module.tar.gz" )
-
-                                    #json.dump( module, f )
-                            except:
-                                print( f"Error: {module_path}" )
-                                continue
+                            module[ "checksum" ] = calculate_checksum( archive_path )
+                        except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
+                            print( f"Error: {metadata_path}: {error}" )
+                            continue
 
                         index[ "modules" ].append( {
                             "name": module[ "name_short" ],

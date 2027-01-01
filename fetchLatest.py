@@ -2,6 +2,7 @@
 
 import os
 import json
+from packaging.version import Version
 
 def get_latest_compatible_version( module_name, version_min, version_max=None, repository_path="repository", index_file="index.json" ):
     # Load the index.json
@@ -11,7 +12,7 @@ def get_latest_compatible_version( module_name, version_min, version_max=None, r
 
     # Find all versions of the module
     versions = [
-        mod for mod in index[ "modules" ] if mod[ "name_short" ] == module_name
+        mod for mod in index[ "modules" ] if mod[ "name" ] == module_name
     ]
 
     # Sort by version ( descending )
